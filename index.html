@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>MIMI</title>
+<style>
+:root{--v:#B9A4FF;--ink:rgba(255,255,255,.9);--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0b0b0d;overscroll-behavior:none}
+body{min-height:100dvh;display:grid;place-items:center;overflow:hidden;color:var(--ink);
+ font-family:"Google Sans","Roboto Flex",system-ui,sans-serif;
+ padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+#amb{position:fixed;inset:-25%;background:center/cover no-repeat;filter:blur(80px) saturate(1.1);opacity:0;transition:opacity 1.2s;z-index:0}
+#amb.on{opacity:.26}
+.panel{position:relative;z-index:1;width:min(86vw,336px);padding:10px;border-radius:34px;overflow:hidden;
+ background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.025)),rgba(26,26,32,.5);
+ -webkit-backdrop-filter:blur(30px) saturate(160%);backdrop-filter:blur(30px) saturate(160%);
+ box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.2),0 14px 40px -14px rgba(0,0,0,.75);
+ transition:height .5s var(--ease)}
+.view{animation:in .5s var(--ease) both}.view[hidden]{display:none}
+@keyframes in{from{opacity:0;transform:scale(.97);filter:blur(5px)}}
+svg{display:block}
+/* search */
+.s{display:flex;align-items:center;height:52px;padding:0 6px 0 20px;border-radius:999px;background:rgba(0,0,0,.34);
+ box-shadow:inset 0 1px 2px rgba(0,0,0,.5),inset 0 0 0 .5px rgba(255,255,255,.1);transition:box-shadow .3s}
+.s:focus-within{box-shadow:inset 0 1px 2px rgba(0,0,0,.5),inset 0 0 0 1px rgba(185,164,255,.4)}
+.s.n{animation:n .35s}@keyframes n{30%{transform:translateX(-5px)}60%{transform:translateX(4px)}}
+.s input{flex:1;min-width:0;height:100%;background:none;border:0;outline:0;color:var(--ink);font:500 16px inherit;font-family:inherit;caret-color:var(--v)}
+.s input::-webkit-search-cancel-button{display:none}
+.go{flex:none;width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;color:var(--v);background:rgba(185,164,255,.12);transition:transform .2s var(--ease)}
+.go:active{transform:scale(.88)}
+/* image */
+.fr{position:relative;width:100%;aspect-ratio:1;border-radius:24px;overflow:hidden;background:rgba(0,0,0,.4);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
+.fr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;filter:blur(8px);transform:scale(1.03);transition:opacity .5s,filter .5s,transform .7s var(--ease)}
+.fr img.show{opacity:1;filter:none;transform:none}
+.fr::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.sh{position:absolute;inset:0;opacity:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,rgba(185,164,255,.14) 50%,transparent 65%) -100% 0/200% 100% no-repeat}
+.fr[data-s=loading] .sh{opacity:1;animation:sw 1.3s linear infinite}@keyframes sw{to{background-position:100% 0}}
+.st{position:absolute;inset:0;z-index:2;display:none;place-items:center;width:100%;border:0;background:none;color:var(--v)}
+.fr[data-s=error] .st{display:grid}.st svg{opacity:.85;animation:in .4s var(--ease)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.b{position:relative;height:46px;border:0;border-radius:999px;font:600 13px inherit;font-family:inherit;letter-spacing:.12em;color:var(--ink);
+ display:grid;place-items:center;transition:transform .2s var(--ease),opacity .3s}
+.b:active{transform:scale(.95)}.b:disabled{opacity:.4;pointer-events:none}
+.no{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.12)}
+.yes{color:var(--v);background:rgba(185,164,255,.15);box-shadow:inset 0 0 0 .5px rgba(185,164,255,.4),inset 0 1px 0 rgba(255,255,255,.14)}
+.b i{position:absolute;opacity:0;transform:scale(.5);transition:.3s var(--ease);display:grid}
+.b span{transition:opacity .2s}
+.b.busy span,.b.done span{opacity:0}
+.b.busy i.sp{opacity:1;transform:none;animation:r .8s linear infinite}@keyframes r{to{rotate:360deg}}
+.b.done i.ck{opacity:1;transform:none}
+/* hint */
+#hint{position:fixed;z-index:3;left:50%;bottom:calc(env(safe-area-inset-bottom) + 28px);translate:-50% 8px;max-width:88vw;
+ padding:10px 16px;border-radius:999px;font-size:13px;color:rgba(255,255,255,.8);white-space:nowrap;opacity:0;pointer-events:none;
+ background:rgba(26,26,32,.55);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16);
+ transition:opacity .4s,translate .5s var(--ease)}
+#hint.on{opacity:1;translate:-50% 0}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="amb"></div>
+<main class="panel" id="panel">
+  <form class="view" id="sv" autocomplete="off">
+    <div class="s" id="box">
+      <input id="q" type="search" enterkeyhint="search" autocapitalize="off" spellcheck="false" aria-label="Search" required>
+      <button class="go" type="submit" aria-label="Search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16.5 16.5 4 4"/></svg></button>
+    </div>
+  </form>
+  <section class="view" id="iv" hidden>
+    <div class="fr" id="fr" data-s="loading">
+      <img id="a" alt=""><img id="b" alt=""><div class="sh"></div>
+      <button class="st" id="rt" type="button" aria-label="Retry"><svg id="ic" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></svg></button>
+    </div>
+    <div class="row">
+      <button class="b no" id="no" type="button"><span>NO</span><i class="sp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.55"/></svg></i></button>
+      <button class="b yes" id="yes" type="button"><span>YES</span><i class="sp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.55"/></svg></i><i class="ck"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i></button>
+    </div>
+  </section>
+</main>
+<div id="hint" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script>
+const C = Object.assign({ hint: true, size: 512 }, window.MIMI_CONFIG);
+const API = 'https://api.openverse.org/v1/images/';   // free, no key, no card
+const $ = id => document.getElementById(id);
+const panel = $('panel'), sv = $('sv'), iv = $('iv'), qi = $('q'), box = $('box'), fr = $('fr'),
+      ic = $('ic'), no = $('no'), yes = $('yes'), hint = $('hint'), amb = $('amb');
+const imgs = [$('a'), $('b')];
+const E_NET = '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/>';
+const E_NONE = '<circle cx="11" cy="11" r="6.5"/><path d="m16.5 16.5 4 4M8.5 8.5l5 5M13.5 8.5l-5 5"/>';
+let list = [], idx = 0, seen = new Set(), q = '', cur = null, token = 0, front = 0, working = false, ht, page = 1, done = false, sq = true;
+
+const state = s => fr.dataset.s = s;
+const lock = b => no.disabled = yes.disabled = b;
+const say = t => { if (!C.hint) return; hint.textContent = t; hint.classList.add('on'); clearTimeout(ht); ht = setTimeout(() => hint.classList.remove('on'), 7000); };
+
+function show(name) { // swap views and animate the panel's height between them
+  const h0 = panel.offsetHeight;
+  sv.hidden = name !== 'sv'; iv.hidden = name !== 'iv';
+  const v = name === 'sv' ? sv : iv; v.style.animation = 'none'; void v.offsetWidth; v.style.animation = '';
+  panel.style.height = 'auto'; const h1 = panel.offsetHeight;
+  panel.style.height = h0 + 'px'; void panel.offsetHeight; panel.style.height = h1 + 'px';
+  setTimeout(() => panel.style.height = '', 520);
+}
+
+async function fetchPage() {
+  const p = { q, page, page_size: 20, mature: 'false' };   // mature=false: no sensitive content
+  if (sq) p.aspect_ratio = 'square';
+  const r = await fetch(`${API}?${new URLSearchParams(p)}`, { signal: AbortSignal.timeout(15000) });
+  if (r.status === 400 || r.status === 404) { if (sq && page === 1) { sq = false; return; } done = true; return; }
+  if (!r.ok) throw new Error('http ' + r.status);
+  const res = (await r.json()).results || [];
+  page++;
+  if (!res.length) { if (sq && page === 2) { sq = false; page = 1; return; } done = true; return; }
+  for (const it of res) {
+    const k = (it.url || '').split('?')[0];
+    if (!k || seen.has(k)) continue;                       // no duplicates
+    seen.add(k);
+    if (it.width && it.height && Math.min(it.width, it.height) < 256) continue;
+    list.push({ src: it.thumbnail || it.url, full: it.url });
+  }
+}
+
+const preload = src => new Promise((res, rej) => {
+  const i = new Image(), t = setTimeout(rej, 12000);
+  i.onload = () => { clearTimeout(t); i.naturalWidth > 1 ? res() : rej(); };
+  i.onerror = () => { clearTimeout(t); rej(); };
+  i.src = src;
+});
+
+function reveal(src) {
+  const n = imgs[1 - front], p = imgs[front];
+  n.src = src;
+  requestAnimationFrame(() => { n.classList.add('show'); p.classList.remove('show'); });
+  front = 1 - front;
+  amb.style.backgroundImage = `url("${src}")`; amb.classList.add('on');
+}
+
+async function next() {
+  const my = ++token; state('loading'); lock(true);
+  const fail = icon => { cur = null; ic.innerHTML = icon; state('error'); };
+  try {
+    let misses = 0, fetches = 0;
+    while (misses < 12) {
+      if (idx >= list.length) {
+        if (done || ++fetches > 6) { list = []; idx = 0; page = 1; done = false; sq = true; seen = new Set(); return fail(E_NONE); }
+        try { await fetchPage(); } catch { if (my === token) fail(E_NET); return; }
+        if (my !== token) return;
+        continue;
+      }
+      const it = list[idx++];
+      for (const u of [it.src, it.full]) {
+        if (!u) continue;
+        try {
+          await preload(u);
+          if (my !== token) return;
+          cur = { src: u, full: it.full }; cur.ready = makeAvatar(u, it.full).catch(() => null);
+          reveal(u); state('ok');
+          const up = list[idx]; if (up) new Image().src = up.src;   // warm the next one
+          return;
+        } catch {}
+      }
+      misses++;
+    }
+    fail(E_NET);
+  } finally { if (my === token) lock(false); }
+}
+
+/* ---- avatar: centered square crop, 512×512 PNG ---- */
+async function makeAvatar(src, alt) {
+  const get = async u => { const r = await fetch(u); if (!r.ok) throw 0; return r.blob(); };
+  let blob; try { blob = await get(src); } catch { blob = await get(alt); }
+  const bmp = await createImageBitmap(blob);
+  const s = Math.min(bmp.width, bmp.height), N = C.size;
+  const c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, N, N);
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(), 'image/png'));
+}
+function save(blob) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mimi-avatar.png';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+yes.onclick = async () => {
+  if (!cur || working) return;
+  working = true; yes.classList.add('busy'); no.disabled = true;
+  try {
+    const blob = await cur.ready;
+    if (!blob) {   // host forbids pixel access (no CORS): hand over the original image instead
+      window.open(cur.full || cur.src, '_blank', 'noopener');
+      say('Press and hold the image, then save it');
+      return;
+    }
+    const file = new File([blob], 'mimi-avatar.png', { type: 'image/png' });
+    let shared = false;
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); shared = true; }
+      catch (e) { if (e.name === 'AbortError') throw e; }
+    }
+    if (!shared) save(blob);
+    yes.classList.replace('busy', 'done');
+    say(shared ? 'Save it, then Discord › Settings › Profile › Avatar' : 'Saved to Downloads. Discord › Settings › Profile › Avatar');
+    await new Promise(r => setTimeout(r, 1200));
+  } catch (e) {
+    if (e.name !== 'AbortError') { ic.innerHTML = E_NET; state('error'); }
+  } finally { yes.classList.remove('busy', 'done'); no.disabled = false; working = false; }
+};
+
+no.onclick = next; $('rt').onclick = next;
+
+sv.onsubmit = e => {
+  e.preventDefault();
+  const v = qi.value.trim();
+  if (!v) { box.classList.remove('n'); void box.offsetWidth; box.classList.add('n'); return; }
+  qi.blur(); q = v; list = []; idx = 0; seen = new Set(); cur = null;
+  imgs.forEach(i => { i.classList.remove('show'); i.removeAttribute('src'); });
+  history.pushState({}, ''); show('iv'); next();
+};
+addEventListener('popstate', () => { token++; lock(false); show('sv'); }); // Android back → search
+
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
