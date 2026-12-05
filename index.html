@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0a0814">
+<title>MIMI</title>
+<style>
+  :root {
+    --violet: #B9A4FF;
+    --violet-soft: rgba(185, 164, 255, .18);
+    --violet-line: rgba(185, 164, 255, .38);
+    --ink: rgba(255, 255, 255, .92);
+    --glass: rgba(34, 28, 58, .38);
+    --ease: cubic-bezier(.22, 1, .36, 1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background:
+      radial-gradient(60% 40% at 25% 20%, rgba(185,164,255,.22), transparent 70%),
+      radial-gradient(55% 40% at 80% 85%, rgba(120,90,255,.18), transparent 70%),
+      rgba(8, 6, 16, .78);
+    color: var(--ink);
+    font-family: "SF Pro Rounded", "Google Sans", "Roboto Flex", system-ui, sans-serif;
+    display: grid;
+    place-items: center;
+    padding: env(safe-area-inset-top, 0) 16px env(safe-area-inset-bottom, 0);
+    overflow: hidden;
+  }
+
+  /* ---------- Liquid glass panel ---------- */
+  .panel {
+    position: relative;
+    width: min(88vw, 340px);
+    padding: 14px;
+    border-radius: 36px;
+    background:
+      linear-gradient(155deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 38%, rgba(185,164,255,.08) 100%),
+      var(--glass);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    box-shadow:
+      inset 0 1.5px 0 rgba(255,255,255,.45),
+      inset 0 -1px 0 rgba(255,255,255,.06),
+      inset 1.5px 0 0 rgba(255,255,255,.12),
+      inset -1.5px 0 0 rgba(185,164,255,.14),
+      0 0 0 .5px rgba(255,255,255,.14),
+      0 24px 60px -12px rgba(0,0,0,.6),
+      0 0 60px -20px var(--violet);
+    animation: float 7s ease-in-out infinite;
+    transition: transform .5s var(--ease);
+  }
+  .panel::before { /* specular sheen */
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(120% 60% at 20% -10%, rgba(255,255,255,.28), transparent 55%);
+    mix-blend-mode: soft-light;
+  }
+  @keyframes float { 50% { transform: translateY(-5px); } }
+
+  .view { animation: in .55s var(--ease) both; }
+  .view[hidden] { display: none; }
+  @keyframes in { from { opacity: 0; transform: scale(.96) translateY(6px); filter: blur(6px); } }
+
+  /* ---------- Search ---------- */
+  .search {
+    display: flex; align-items: center; gap: 8px;
+    height: 58px; padding: 0 6px 0 20px;
+    border-radius: 999px;
+    background: rgba(10, 8, 20, .42);
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.45), inset 0 0 0 .5px rgba(255,255,255,.12), 0 1px 0 rgba(255,255,255,.1);
+    transition: box-shadow .35s var(--ease);
+  }
+  .search:focus-within { box-shadow: inset 0 1px 3px rgba(0,0,0,.45), inset 0 0 0 1px var(--violet-line), 0 0 24px -4px var(--violet-soft); }
+  .search.nudge { animation: nudge .4s; }
+  @keyframes nudge { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+  .search input {
+    flex: 1; min-width: 0; height: 100%;
+    background: none; border: 0; outline: 0;
+    color: var(--ink); font: 500 16px/1 inherit; font-family: inherit;
+    caret-color: var(--violet);
+  }
+  .go {
+    flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0;
+    display: grid; place-items: center; color: #1a1330; cursor: pointer;
+    background: linear-gradient(160deg, #d6c9ff, var(--violet));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 6px 18px -6px var(--violet);
+    transition: transform .25s var(--ease);
+  }
+  .go:active { transform: scale(.9); }
+  svg { display: block; }
+
+  /* ---------- Image ---------- */
+  .frame {
+    position: relative; width: 100%; aspect-ratio: 1; overflow: hidden;
+    border-radius: 26px;
+    background: rgba(10, 8, 20, .5);
+    box-shadow: inset 0 0 0 .5px rgba(255,255,255,.18), 0 10px 30px -10px rgba(0,0,0,.6);
+  }
+  .frame img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    opacity: 0; transform: scale(1.04); filter: blur(10px);
+    transition: opacity .6s var(--ease), transform .8s var(--ease), filter .6s var(--ease);
+  }
+  .frame img.show { opacity: 1; transform: none; filter: none; }
+  .frame::after { /* glass edge on image */
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,.35), inset 0 0 24px rgba(185,164,255,.1);
+  }
+  .shimmer {
+    position: absolute; inset: 0; opacity: 0; transition: opacity .3s; pointer-events: none;
+    background: linear-gradient(110deg, transparent 30%, rgba(185,164,255,.22) 50%, transparent 70%) -100% 0 / 200% 100% no-repeat;
+  }
+  .frame.loading .shimmer { opacity: 1; animation: sweep 1.3s linear infinite; }
+  @keyframes sweep { to { background-position: 100% 0; } }
+
+  .state { /* error / empty icon */
+    position: absolute; inset: 0; display: none; place-items: center; z-index: 2;
+    border: 0; width: 100%; color: var(--violet); background: none; cursor: pointer;
+  }
+  .frame.error .state { display: grid; }
+  .state svg { animation: in .5s var(--ease) both; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .btn {
+    position: relative; height: 54px; border-radius: 999px; border: 0; cursor: pointer;
+    font: 700 15px/1 inherit; font-family: inherit; letter-spacing: .14em;
+    display: grid; place-items: center; overflow: hidden;
+    transition: transform .25s var(--ease), opacity .3s;
+  }
+  .btn:active { transform: scale(.94); }
+  .btn:disabled { opacity: .45; pointer-events: none; }
+  .no {
+    color: var(--ink);
+    background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 .5px rgba(255,255,255,.14);
+  }
+  .yes {
+    color: #1a1330;
+    background: linear-gradient(160deg, #d6c9ff, var(--violet));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 8px 22px -8px var(--violet);
+  }
+  .btn .lbl, .btn .ico { transition: opacity .25s, transform .35s var(--ease); }
+  .btn .ico { position: absolute; opacity: 0; transform: scale(.4); }
+  .btn.busy .lbl { opacity: 0; }
+  .btn.busy .ico.spin { opacity: 1; transform: none; animation: rot .8s linear infinite; }
+  .btn.done .lbl { opacity: 0; }
+  .btn.done .ico.tick { opacity: 1; transform: none; }
+  @keyframes rot { to { rotate: 360deg; } }
+
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition-duration: .01s !important; } }
+</style>
+</head>
+<body>
+
+<main class="panel">
+
+  <form class="view" id="searchView" autocomplete="off">
+    <div class="search" id="searchBox">
+      <input id="q" type="search" enterkeyhint="search" autocapitalize="off" spellcheck="false" aria-label="Search" required>
+      <button class="go" type="submit" aria-label="Search">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16.5 16.5 4 4"/></svg>
+      </button>
+    </div>
+  </form>
+
+  <section class="view" id="imageView" hidden>
+    <div class="frame loading" id="frame">
+      <img id="imgA" alt="">
+      <img id="imgB" alt="">
+      <div class="shimmer"></div>
+      <button class="state" id="retry" type="button" aria-label="Retry">
+        <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" id="stateIcon"></svg>
+      </button>
+    </div>
+    <div class="row">
+      <button class="btn no" id="no" type="button">
+        <span class="lbl">NO</span>
+        <svg class="ico spin" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.55"/></svg>
+      </button>
+      <button class="btn yes" id="yes" type="button">
+        <span class="lbl">YES</span>
+        <svg class="ico spin" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.2-8.55"/></svg>
+        <svg class="ico tick" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+      </button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* ============================================================
+   CONFIG — point MIMI at any image search API.
+   Default: Openverse (free, CORS-enabled, no key required).
+   Override before this script runs with window.MIMI_CONFIG, or
+   at runtime with  ?api=https://your.endpoint/search
+   ============================================================ */
+const CONFIG = Object.assign({
+  endpoint: 'https://api.openverse.org/v1/images/',
+  queryParam: 'q',                       // name of the search-term parameter
+  pageParam: 'page',                     // name of the pagination parameter
+  firstPage: 1,
+  params: { page_size: 20, mature: 'false' },   // extra static query params
+  headers: {},                           // e.g. { Authorization: 'Bearer …' }
+  // Turn the API's JSON into [{ src, fallback }]. Adapt for other providers.
+  extract: j => (j.results || [])
+    .filter(r => r && (r.url || r.thumbnail))
+    .map(r => ({ src: r.url || r.thumbnail, fallback: r.thumbnail || null })),
+  timeoutMs: 12000,
+  avatarSize: 512,
+}, window.MIMI_CONFIG || {});
+
+const urlApi = new URLSearchParams(location.search).get('api');
+if (urlApi) CONFIG.endpoint = urlApi;
+
+/* ---------- DOM ---------- */
+const $ = id => document.getElementById(id);
+const searchView = $('searchView'), imageView = $('imageView'), qInput = $('q'),
+      searchBox = $('searchBox'), frame = $('frame'), retry = $('retry'),
+      stateIcon = $('stateIcon'), noBtn = $('no'), yesBtn = $('yes');
+const imgs = [$('imgA'), $('imgB')];
+
+const ICON_ERR = '<path d="M3 5h18v14H3z" opacity=".0"/><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/>';
+const ICON_EMPTY = '<circle cx="11" cy="11" r="6.5"/><path d="m16.5 16.5 4 4M8.5 8.5l5 5M13.5 8.5l-5 5"/>';
+
+/* ---------- State ---------- */
+let query = '', queue = [], seen = new Set(), page = CONFIG.firstPage, exhausted = false;
+let current = null, front = 0, token = 0, busy = false;
+
+/* ---------- Helpers ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const setFrame = s => { frame.classList.toggle('loading', s === 'loading'); frame.classList.toggle('error', s === 'error'); };
+
+function view(name) {
+  const toImage = name === 'image';
+  searchView.hidden = toImage; imageView.hidden = !toImage;
+  const el = toImage ? imageView : searchView;
+  el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+}
+
+async function fetchPage() {
+  if (exhausted) return;
+  const u = new URL(CONFIG.endpoint);
+  Object.entries(CONFIG.params).forEach(([k, v]) => u.searchParams.set(k, v));
+  u.searchParams.set(CONFIG.queryParam, query);
+  u.searchParams.set(CONFIG.pageParam, page);
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), CONFIG.timeoutMs);
+  try {
+    const res = await fetch(u, { headers: CONFIG.headers, signal: ctl.signal });
+    if (res.status === 400 || res.status === 404) { exhausted = true; return; } // past last page
+    if (!res.ok) throw new Error('http ' + res.status);
+    const items = CONFIG.extract(await res.json());
+    page++;
+    if (!items.length) { exhausted = true; return; }
+    for (const it of items) if (!seen.has(it.src)) { seen.add(it.src); queue.push(it); }
+  } finally { clearTimeout(t); }
+}
+
+function preload(src) {
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    const t = setTimeout(() => { im.src = ''; reject(new Error('timeout')); }, CONFIG.timeoutMs);
+    im.onload = () => { clearTimeout(t); im.naturalWidth > 1 ? resolve(src) : reject(new Error('empty')); };
+    im.onerror = () => { clearTimeout(t); reject(new Error('load')); };
+    im.referrerPolicy = 'no-referrer';
+    im.src = src;
+  });
+}
+
+function reveal(src) {
+  const next = imgs[1 - front], prev = imgs[front];
+  next.referrerPolicy = 'no-referrer';
+  next.src = src;
+  requestAnimationFrame(() => { next.classList.add('show'); prev.classList.remove('show'); });
+  front = 1 - front;
+}
+
+/* ---------- Core: load next image for current query ---------- */
+async function loadNext() {
+  const my = ++token;
+  setFrame('loading'); setBusy(true);
+  let fails = 0;
+  try {
+    while (fails < 10) {
+      if (!queue.length) {
+        try { await fetchPage(); }
+        catch (e) { if (my === token) { fail(ICON_ERR); } return; }
+        if (my !== token) return;
+        if (!queue.length) { return fail(ICON_EMPTY); }
+      }
+      const item = queue.shift();
+      for (const src of [item.src, item.fallback]) {
+        if (!src) continue;
+        try {
+          await preload(src);
+          if (my !== token) return;
+          current = { src, fallback: item.fallback, original: item.src };
+          reveal(src); setFrame('ok');
+          return;
+        } catch (_) { /* try fallback / next item */ }
+      }
+      fails++;
+    }
+    fail(ICON_ERR);
+  } finally { if (my === token) setBusy(false); }
+
+  function fail(icon) { current = null; stateIcon.innerHTML = icon; setFrame('error'); }
+}
+
+function setBusy(b) { noBtn.disabled = yesBtn.disabled = b; }
+
+/* ---------- Search ---------- */
+searchView.addEventListener('submit', e => {
+  e.preventDefault();
+  const q = qInput.value.trim();
+  if (!q) { searchBox.classList.remove('nudge'); void searchBox.offsetWidth; searchBox.classList.add('nudge'); return; }
+  qInput.blur();
+  query = q; queue = []; seen = new Set(); page = CONFIG.firstPage; exhausted = false; current = null;
+  imgs.forEach(i => { i.classList.remove('show'); i.removeAttribute('src'); });
+  history.pushState({ mimi: 1 }, '');
+  view('image');
+  loadNext();
+});
+
+// Android back gesture / button returns to the search input.
+addEventListener('popstate', () => {
+  token++; setBusy(false);
+  view('search');
+  qInput.select();
+});
+
+noBtn.addEventListener('click', loadNext);
+retry.addEventListener('click', loadNext);
+
+/* ---------- YES: prepare a 512×512 avatar for Discord ---------- */
+async function toBlob(src) {
+  // 1) CORS fetch → blob (works when the host allows it)
+  try {
+    const r = await fetch(src, { mode: 'cors', referrerPolicy: 'no-referrer' });
+    if (r.ok) return await r.blob();
+  } catch (_) {}
+  // 2) Image with crossOrigin → canvas
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer';
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = im.naturalWidth; c.height = im.naturalHeight;
+        c.getContext('2d').drawImage(im, 0, 0);
+        c.toBlob(b => b ? resolve(b) : reject(new Error('blob')), 'image/png');
+      } catch (e) { reject(e); }
+    };
+    im.onerror = () => reject(new Error('cors'));
+    im.src = src;
+  });
+}
+
+async function squareAvatar(blob) {
+  const bmp = await createImageBitmap(blob);
+  const s = Math.min(bmp.width, bmp.height), N = CONFIG.avatarSize;
+  const c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, N, N);
+  return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('encode')), 'image/png'));
+}
+
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+yesBtn.addEventListener('click', async () => {
+  if (!current || busy) return;
+  busy = true; yesBtn.classList.add('busy'); noBtn.disabled = true;
+  try {
+    let blob;
+    try { blob = await toBlob(current.src); }
+    catch (_) { if (current.fallback) blob = await toBlob(current.fallback); else throw _; }
+    const avatar = await squareAvatar(blob);
+    const file = new File([avatar], 'mimi-avatar.png', { type: 'image/png' });
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); }       // Android share sheet → Discord
+      catch (e) { if (e.name !== 'AbortError') download(avatar, file.name); }
+    } else {
+      download(avatar, file.name);
+    }
+    yesBtn.classList.remove('busy'); yesBtn.classList.add('done');
+    await sleep(1400);
+  } catch (_) {
+    // Host blocks pixel access: hand off the original image instead.
+    yesBtn.classList.remove('busy');
+    window.open(current.original, '_blank', 'noopener');
+  } finally {
+    yesBtn.classList.remove('busy', 'done'); noBtn.disabled = false; busy = false;
+  }
+});
+
+history.replaceState({ mimi: 0 }, '');
+</script>
+</body>
+</html>
