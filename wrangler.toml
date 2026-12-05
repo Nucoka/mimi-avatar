@@ -1,0 +1,8 @@
+name = "mimi-search"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Your GitHub Pages ORIGIN only (no path), e.g. https://yourname.github.io
+ALLOWED_ORIGIN = "https://YOURNAME.github.io"
+# Secret (never commit):  npx wrangler secret put BRAVE_API_KEY
